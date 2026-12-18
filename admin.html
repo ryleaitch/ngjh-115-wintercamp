@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>承辦人管理後台｜南崗國中 115 寒假多元特色體驗營</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Login View -->
+  <main class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark">崗</div>
+        <div>
+          <span class="brand-sub">南投縣立南崗國民中學</span>
+          <h1>115 寒假體驗營｜承辦人後台</h1>
+        </div>
+      </div>
+
+      <p class="login-desc">請輸入後台管理密碼以檢視報名統計、管理正取／候補名單及匯出保險資料。</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="adminPassword">管理密碼</label>
+          <div class="pwd-wrap">
+            <input type="password" id="adminPassword" placeholder="請輸入管理密碼" autocomplete="current-password" required />
+            <button type="button" class="pwd-toggle" id="pwdToggleBtn" aria-label="顯示或隱藏密碼">👁️</button>
+          </div>
+        </div>
+
+        <div class="alert-box" id="loginError" hidden role="alert"></div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+          <span class="btn-spinner" id="loginSpinner" hidden></span>
+          <span id="loginBtnText">登入管理後台</span>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <a href="index.html">← 返回線上報名首頁</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Dashboard View -->
+  <div class="dashboard" id="dashboardView" hidden>
+    <header class="dash-header">
+      <div class="dash-container dash-header-inner">
+        <div class="dash-brand">
+          <div class="brand-mark sm">崗</div>
+          <div>
+            <strong>南崗國中 115 寒假體驗營</strong>
+            <span>承辦人管理後台</span>
+          </div>
+        </div>
+
+        <div class="dash-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="refreshBtn">🔄 重新整理</button>
+          <a href="index.html" class="btn btn-outline btn-sm" target="_blank" rel="noopener">🌐 前往報名頁</a>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="logoutBtn">登出</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="dash-container dash-main">
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="報名統計總覽">
+        <div class="kpi-card kpi-primary">
+          <span class="kpi-label">正取登記人數</span>
+          <div class="kpi-value"><span id="statRegular">0</span> <small>/ <span id="statCap">50</span></small></div>
+          <span class="kpi-sub" id="statRemainText">尚餘 50 個正取名額</span>
+        </div>
+
+        <div class="kpi-card kpi-waitlist">
+          <span class="kpi-label">候補登記人數</span>
+          <div class="kpi-value" id="statWaitlist">0</div>
+          <span class="kpi-sub">已取消：<strong id="statCancelled">0</strong> 人</span>
+        </div>
+
+        <div class="kpi-card kpi-grade">
+          <span class="kpi-label">有效報名年級分佈</span>
+          <div class="kpi-value-split">
+            <span>六年級 <strong id="statG6">0</strong></span>
+            <span>五年級 <strong id="statG5">0</strong></span>
+          </div>
+          <span class="kpi-sub">（統計不含已取消，六年級優先錄取）</span>
+        </div>
+
+        <div class="kpi-card kpi-care">
+          <span class="kpi-label">飲食／健康特別留意</span>
+          <div class="kpi-value" id="statCare">0</div>
+          <span class="kpi-sub">素食、食物過敏或特殊健康狀況</span>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="dash-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="list" role="tab" aria-selected="true">📋 報名名單管理</button>
+        <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">⚙️ 系統與名額設定</button>
+      </div>
+
+      <!-- Tab 1: List -->
+      <section class="tab-panel" id="tab-list">
+        <div class="toolbar-card">
+          <div class="toolbar-row">
+            <input type="search" id="searchInput" class="search-input" placeholder="搜尋學生姓名、國小、登記編號或手機..." />
+
+            <select id="filterStatus" aria-label="依狀態篩選">
+              <option value="all">全部狀態</option>
+              <option value="正取登記">僅看：正取登記</option>
+              <option value="候補登記">僅看：候補登記</option>
+              <option value="已取消">僅看：已取消</option>
+            </select>
+
+            <select id="filterGrade" aria-label="依年級篩選">
+              <option value="all">全部年級</option>
+              <option value="六年級">僅看：六年級</option>
+              <option value="五年級">僅看：五年級</option>
+            </select>
+
+            <select id="sortOrder" aria-label="排序方式">
+              <option value="time_asc">依填表順序（先到先排）</option>
+              <option value="time_desc">依填表順序（最新在前）</option>
+              <option value="grade_priority">六年級優先排序</option>
+            </select>
+          </div>
+
+          <div class="toolbar-row toolbar-secondary">
+            <div class="toolbar-checks">
+              <label class="inline-check">
+                <input type="checkbox" id="filterCareOnly" />
+                <span>只看飲食過敏／特殊健康提醒</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" id="showFullIdCheck" />
+                <span>顯示完整身分證字號</span>
+              </label>
+            </div>
+
+            <div class="toolbar-exports">
+              <button type="button" class="btn btn-outline btn-sm" id="exportFilteredBtn">⬇️ 匯出目前名單 (CSV)</button>
+              <button type="button" class="btn btn-primary btn-sm" id="exportRegularBtn">⬇️ 匯出正取保險名冊 (CSV)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-meta">
+          <span>顯示 <strong id="visibleCount">0</strong> 筆資料（總計 <span id="totalCount">0</span> 筆）</span>
+          <span class="table-tip">💡 點擊「報名狀態」可直接切換正取／候補／已取消，系統即時存回 Google 試算表。</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>登記編號／時間</th>
+                <th>報名狀態</th>
+                <th>學生資料</th>
+                <th>就讀學校</th>
+                <th>身分證／生日</th>
+                <th>飲食與健康</th>
+                <th>緊急聯絡／接送</th>
+                <th>承辦備註</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody">
+              <tr>
+                <td colspan="9" class="empty-cell">資料載入中...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 2: Settings -->
+      <section class="tab-panel" id="tab-settings" hidden>
+        <div class="settings-card">
+          <h2>系統與名額設定</h2>
+          <p class="settings-desc">在此修改後會即時同步至 Google 試算表的「系統設定」工作表，並立即影響前台報名頁面。</p>
+
+          <form id="settingsForm" class="settings-form">
+            <div class="settings-grid">
+              <div class="field">
+                <label for="cfgMaxCapacity">正取名額上限（人）</label>
+                <input type="number" id="cfgMaxCapacity" min="1" max="500" required />
+                <span class="field-hint">正取登記達此人數時，前台將自動切換為「候補登記」。</span>
+              </div>
+
+              <div class="field">
+                <label for="cfgDeadline">報名截止時間（西元格式）</label>
+                <input type="text" id="cfgDeadline" placeholder="2027-01-15 23:59" required />
+                <span class="field-hint">民國 116 年 = 西元 2027 年，超過此時限自動關閉報名。</span>
+              </div>
+
+              <div class="field field-toggle">
+                <label class="switch-row">
+                  <input type="checkbox" id="cfgManualClosed" />
+                  <span>
+                    <strong>手動關閉線上報名</strong>
+                    <small>勾選後前台將立即顯示「報名已截止」，不再接受新登記。</small>
+                  </span>
+                </label>
+              </div>
+
+              <div class="field field-toggle">
+                <label class="switch-row">
+                  <input type="checkbox" id="cfgSendEmail" />
+                  <span>
+                    <strong>自動寄送報名確認信</strong>
+                    <small>若家長有填寫 Email，送出時自動寄發回執通知信。</small>
+                  </span>
+                </label>
+              </div>
+
+              <div class="field field-full">
+                <label for="cfgNewPassword">變更後台管理密碼（選填）</label>
+                <input type="password" id="cfgNewPassword" minlength="4" placeholder="若不修改密碼請留空（至少 4 碼）" autocomplete="new-password" />
+                <span class="field-hint">首次使用建議將預設密碼改為您專屬的管理密碼。</span>
+              </div>
+            </div>
+
+            <div class="settings-actions">
+              <button type="submit" class="btn btn-primary" id="saveSettingsBtn">💾 儲存系統設定</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" hidden role="status"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
