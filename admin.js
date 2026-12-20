@@ -14,7 +14,7 @@
   let currentConfig = {
     maxCapacity: 50,
     openTime: "2026-12-24 00:00",
-    deadline: "2027-01-18 23:59",
+    deadline: "2027-01-15 23:59",
     manualClosed: false,
     sendEmail: true
   };
@@ -176,9 +176,26 @@
     }
   }
 
+  function toDatetimeLocalValue(str) {
+    if (!str) return "";
+    const m = String(str).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[\sT](\d{1,2}):(\d{2}))?/);
+    if (!m) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4] || "00")}:${pad(m[5] || "00")}`;
+  }
+
+  function fromDatetimeLocalValue(val) {
+    if (!val) return "";
+    return String(val).trim().replace("T", " ").slice(0, 16);
+  }
+
   const liveModeBadge = document.getElementById("liveModeBadge");
   const liveScheduleText = document.getElementById("liveScheduleText");
   const quickToggleBtn = document.getElementById("quickToggleBtn");
+  const quickScheduleForm = document.getElementById("quickScheduleForm");
+  const quickOpenTimeInput = document.getElementById("quickOpenTime");
+  const quickDeadlineInput = document.getElementById("quickDeadline");
+  const applyScheduleBtn = document.getElementById("applyScheduleBtn");
 
   function renderControlBanner() {
     liveModeBadge.className = "control-badge mode-" + currentLiveMode;
@@ -186,6 +203,8 @@
     quickToggleBtn.disabled = false;
 
     liveScheduleText.textContent = `排程期間：${currentConfig.openTime || "未設定"} ～ ${currentConfig.deadline || "未設定"}`;
+    quickOpenTimeInput.value = toDatetimeLocalValue(currentConfig.openTime || "2026-12-24 00:00");
+    quickDeadlineInput.value = toDatetimeLocalValue(currentConfig.deadline || "2027-01-15 23:59");
 
     if (currentLiveMode === "open") {
       liveModeBadge.textContent = "🟢 前台狀態：開放報名中";
@@ -247,6 +266,50 @@
     } catch (err) {
       showToast("連線失敗，狀態未變更");
       renderControlBanner();
+    }
+  });
+
+  quickScheduleForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const openTime = fromDatetimeLocalValue(quickOpenTimeInput.value);
+    const deadline = fromDatetimeLocalValue(quickDeadlineInput.value);
+    if (!openTime || !deadline) {
+      showToast("請完整選擇報名起始與截止時間");
+      return;
+    }
+    if (openTime >= deadline) {
+      showToast("報名截止時間必須晚於起始時間");
+      return;
+    }
+
+    applyScheduleBtn.disabled = true;
+    applyScheduleBtn.textContent = "套用中...";
+    try {
+      const res = await apiPost({
+        action: "admin_update_config",
+        token: authToken,
+        openTime,
+        deadline,
+        manualClosed: false
+      });
+      if (!res || !res.ok) {
+        if (res && res.code === "UNAUTHORIZED") {
+          switchToLogin("登入逾時，請重新登入。");
+          return;
+        }
+        showToast((res && res.error) || "起訖時間套用失敗");
+        return;
+      }
+      if (res.config) currentConfig = res.config;
+      if (res.liveMode) currentLiveMode = res.liveMode;
+      renderControlBanner();
+      renderSettingsForm();
+      showToast("✅ 已確認並套用報名起訖時間！");
+    } catch (err) {
+      showToast("連線失敗，未能套用時間");
+    } finally {
+      applyScheduleBtn.disabled = false;
+      applyScheduleBtn.textContent = "✅ 確認套用報名起訖時間";
     }
   });
 
@@ -541,8 +604,8 @@
   // ---- Settings Form ----
   function renderSettingsForm() {
     document.getElementById("cfgMaxCapacity").value = currentConfig.maxCapacity || 50;
-    document.getElementById("cfgOpenTime").value = currentConfig.openTime || "2026-12-24 00:00";
-    document.getElementById("cfgDeadline").value = currentConfig.deadline || "2027-01-18 23:59";
+    document.getElementById("cfgOpenTime").value = toDatetimeLocalValue(currentConfig.openTime || "2026-12-24 00:00");
+    document.getElementById("cfgDeadline").value = toDatetimeLocalValue(currentConfig.deadline || "2027-01-15 23:59");
     document.getElementById("cfgManualClosed").checked = Boolean(currentConfig.manualClosed);
     document.getElementById("cfgSendEmail").checked = Boolean(currentConfig.sendEmail);
     document.getElementById("cfgNewPassword").value = "";
@@ -552,8 +615,8 @@
     e.preventDefault();
     const saveBtn = document.getElementById("saveSettingsBtn");
     const maxCapacity = Number(document.getElementById("cfgMaxCapacity").value);
-    const openTime = document.getElementById("cfgOpenTime").value.trim();
-    const deadline = document.getElementById("cfgDeadline").value.trim();
+    const openTime = fromDatetimeLocalValue(document.getElementById("cfgOpenTime").value);
+    const deadline = fromDatetimeLocalValue(document.getElementById("cfgDeadline").value);
     const manualClosed = document.getElementById("cfgManualClosed").checked;
     const sendEmail = document.getElementById("cfgSendEmail").checked;
     const newPassword = document.getElementById("cfgNewPassword").value.trim();

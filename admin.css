@@ -212,7 +212,8 @@ select {
 
 .field input[type="password"],
 .field input[type="text"],
-.field input[type="number"] {
+.field input[type="number"],
+.field input[type="datetime-local"] {
   width: 100%;
   padding: 11px 14px;
   border: 1.5px solid var(--border-strong);
@@ -334,14 +335,56 @@ select {
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 14px 20px;
+  padding: 16px 20px;
   margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.control-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  box-shadow: var(--shadow-sm);
+}
+
+.control-schedule-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.schedule-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.schedule-field label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.schedule-field input[type="datetime-local"] {
+  padding: 7px 11px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: 0.86rem;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.schedule-field input[type="datetime-local"]:focus {
+  outline: none;
+  border-color: var(--navy);
+  background: #fff;
 }
 
 .control-info {

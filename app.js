@@ -14,7 +14,7 @@
   // Registration status: "loading" | "not_open" | "open" | "waitlist" | "closed"
   // （由後端 Apps Script 判定，全程不揭露實際已報名人數）
   let currentMode = "loading";
-  let scheduleInfo = { openTime: "2026-12-24 00:00", deadline: "2027-01-18 23:59" };
+  let scheduleInfo = { openTime: "2026-12-24 00:00", deadline: "2027-01-15 23:59" };
   let isSubmitting = false;
 
   // ---- Helper: ROC Date formatting ----
@@ -258,21 +258,21 @@
       els.closedCard.hidden = true;
     } else if (mode === "not_open") {
       els.heroStatusPill.classList.add("status-pending");
-      els.heroStatusText.textContent = `尚未開放報名｜預計 ${rocOpen} 開放`;
-      els.heroCtaText.textContent = "查看開放時間";
-      els.navCtaBtn.textContent = "尚未開放報名";
-      els.mobileNavCta.textContent = "查看開放時間";
-      els.stickySub.textContent = "115/12/24 開放線上報名";
+      els.heroStatusText.textContent = "目前尚未開放報名｜報名期間：115/12/24（四）～ 116/1/15（五）";
+      els.heroCtaText.textContent = "查看開放報名時間";
+      els.navCtaBtn.textContent = "12/24 開放報名";
+      els.mobileNavCta.textContent = "查看開放報名時間";
+      els.stickySub.textContent = "尚未開放｜12/24～1/15 報名";
       els.stickyCtaBtn.textContent = "查看時間";
 
       els.regStatusBanner.classList.add("banner-pending");
       els.regBannerIcon.textContent = "🗓️";
-      els.regBannerTitle.textContent = `線上報名將於 ${rocOpen} 正式開放`;
-      els.regBannerText.textContent = `報名期間至 ${rocDeadline} 止（限額 50 名，六年級優先錄取，額滿轉列候補）。`;
+      els.regBannerTitle.textContent = "目前尚未開放線上報名（報名期間：115/12/24 ～ 116/1/15）";
+      els.regBannerText.textContent = `系統將於 ${rocOpen} 準時開放填寫，至 ${rocDeadline} 止，請家長安心等候、無需著急。`;
 
       if (els.notOpenTimeDesc) {
         els.notOpenTimeDesc.innerHTML =
-          `本營隊將於 <strong>${rocOpen}</strong> 正式開放線上報名，報名期間至 <strong>${rocDeadline}</strong> 止（限額 50 名，額滿轉列候補）。`;
+          `本營隊將於 <strong>${rocOpen}</strong> 正式開放線上報名，報名期間至 <strong>${rocDeadline}</strong> 止（限額 50 名，六年級優先錄取，額滿轉列候補）。`;
       }
 
       els.loadingCard.hidden = true;
@@ -281,7 +281,7 @@
       els.closedCard.hidden = true;
     } else if (mode === "open") {
       els.heroStatusPill.classList.add("status-open");
-      els.heroStatusText.textContent = "線上報名開放中｜116/1/18（一）截止";
+      els.heroStatusText.textContent = "線上報名開放中｜115/12/24（四）～ 116/1/15（五）";
       els.heroCtaText.textContent = "立即線上報名";
       els.navCtaBtn.textContent = "立即線上報名";
       els.mobileNavCta.textContent = "立即線上報名";

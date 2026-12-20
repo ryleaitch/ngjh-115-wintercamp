@@ -67,15 +67,29 @@
     </header>
 
     <main class="dash-container dash-main">
-      <!-- Live Registration Switch Bar -->
-      <section class="control-banner" id="controlBanner" aria-label="前台報名狀態控制">
-        <div class="control-info">
-          <span class="control-badge" id="liveModeBadge">狀態讀取中...</span>
-          <span class="control-schedule" id="liveScheduleText">開放期間：2026-12-24 00:00 ～ 2027-01-18 23:59</span>
+      <!-- Live Registration Switch & Schedule Bar -->
+      <section class="control-banner" id="controlBanner" aria-label="前台報名狀態與起訖時間控制">
+        <div class="control-top-row">
+          <div class="control-info">
+            <span class="control-badge" id="liveModeBadge">狀態讀取中...</span>
+            <span class="control-schedule" id="liveScheduleText">目前設定：2026-12-24 00:00 ～ 2027-01-15 23:59</span>
+          </div>
+          <div class="control-actions">
+            <button type="button" class="btn btn-sm" id="quickToggleBtn" disabled>狀態同步中...</button>
+          </div>
         </div>
-        <div class="control-actions">
-          <button type="button" class="btn btn-sm" id="quickToggleBtn" disabled>狀態同步中...</button>
-        </div>
+
+        <form class="control-schedule-row" id="quickScheduleForm">
+          <div class="schedule-field">
+            <label for="quickOpenTime">報名起始時間</label>
+            <input type="datetime-local" id="quickOpenTime" required />
+          </div>
+          <div class="schedule-field">
+            <label for="quickDeadline">報名截止時間</label>
+            <input type="datetime-local" id="quickDeadline" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" id="applyScheduleBtn">✅ 確認套用報名起訖時間</button>
+        </form>
       </section>
 
       <!-- KPI Summary Cards -->
@@ -203,14 +217,14 @@
               </div>
 
               <div class="field">
-                <label for="cfgOpenTime">開始報名時間（西元格式）</label>
-                <input type="text" id="cfgOpenTime" placeholder="2026-12-24 00:00" required />
+                <label for="cfgOpenTime">開始報名時間</label>
+                <input type="datetime-local" id="cfgOpenTime" required />
                 <span class="field-hint">民國 115 年 = 西元 2026 年，未到此時間前前台不開放表單。</span>
               </div>
 
               <div class="field">
-                <label for="cfgDeadline">報名截止時間（西元格式）</label>
-                <input type="text" id="cfgDeadline" placeholder="2027-01-18 23:59" required />
+                <label for="cfgDeadline">報名截止時間</label>
+                <input type="datetime-local" id="cfgDeadline" required />
                 <span class="field-hint">民國 116 年 = 西元 2027 年，超過此時限自動關閉報名。</span>
               </div>
 
