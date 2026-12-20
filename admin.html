@@ -67,6 +67,17 @@
     </header>
 
     <main class="dash-container dash-main">
+      <!-- Live Registration Switch Bar -->
+      <section class="control-banner" id="controlBanner" aria-label="前台報名狀態控制">
+        <div class="control-info">
+          <span class="control-badge" id="liveModeBadge">狀態讀取中...</span>
+          <span class="control-schedule" id="liveScheduleText">開放期間：2026-12-24 00:00 ～ 2027-01-18 23:59</span>
+        </div>
+        <div class="control-actions">
+          <button type="button" class="btn btn-sm" id="quickToggleBtn" disabled>狀態同步中...</button>
+        </div>
+      </section>
+
       <!-- KPI Summary Cards -->
       <section class="kpi-grid" aria-label="報名統計總覽">
         <div class="kpi-card kpi-primary">
@@ -192,8 +203,14 @@
               </div>
 
               <div class="field">
+                <label for="cfgOpenTime">開始報名時間（西元格式）</label>
+                <input type="text" id="cfgOpenTime" placeholder="2026-12-24 00:00" required />
+                <span class="field-hint">民國 115 年 = 西元 2026 年，未到此時間前前台不開放表單。</span>
+              </div>
+
+              <div class="field">
                 <label for="cfgDeadline">報名截止時間（西元格式）</label>
-                <input type="text" id="cfgDeadline" placeholder="2027-01-15 23:59" required />
+                <input type="text" id="cfgDeadline" placeholder="2027-01-18 23:59" required />
                 <span class="field-hint">民國 116 年 = 西元 2027 年，超過此時限自動關閉報名。</span>
               </div>
 

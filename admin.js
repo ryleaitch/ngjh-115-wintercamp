@@ -10,7 +10,14 @@
 
   let authToken = sessionStorage.getItem(TOKEN_KEY) || "";
   let allRecords = [];
-  let currentConfig = { maxCapacity: 50, deadline: "2027-01-15 23:59", manualClosed: false, sendEmail: true };
+  let currentLiveMode = "not_open";
+  let currentConfig = {
+    maxCapacity: 50,
+    openTime: "2026-12-24 00:00",
+    deadline: "2027-01-18 23:59",
+    manualClosed: false,
+    sendEmail: true
+  };
   let toastTimer = null;
 
   // ---- DOM Elements ----
@@ -158,7 +165,9 @@
 
       allRecords = res.records || [];
       if (res.config) currentConfig = res.config;
+      if (res.liveMode) currentLiveMode = res.liveMode;
 
+      renderControlBanner();
       renderStats();
       renderSettingsForm();
       renderTable();
@@ -166,6 +175,80 @@
       recordsTbody.innerHTML = '<tr><td colspan="9" class="empty-cell">網路連線異常，請點右上角「重新整理」再試。</td></tr>';
     }
   }
+
+  const liveModeBadge = document.getElementById("liveModeBadge");
+  const liveScheduleText = document.getElementById("liveScheduleText");
+  const quickToggleBtn = document.getElementById("quickToggleBtn");
+
+  function renderControlBanner() {
+    liveModeBadge.className = "control-badge mode-" + currentLiveMode;
+    quickToggleBtn.classList.remove("btn-open-now", "btn-pause-now");
+    quickToggleBtn.disabled = false;
+
+    liveScheduleText.textContent = `排程期間：${currentConfig.openTime || "未設定"} ～ ${currentConfig.deadline || "未設定"}`;
+
+    if (currentLiveMode === "open") {
+      liveModeBadge.textContent = "🟢 前台狀態：開放報名中";
+      quickToggleBtn.textContent = "🔴 暫停／關閉線上報名";
+      quickToggleBtn.classList.add("btn-pause-now");
+      quickToggleBtn.dataset.target = "pause";
+    } else if (currentLiveMode === "waitlist") {
+      liveModeBadge.textContent = "🟠 前台狀態：正取已滿・開放候補登記";
+      quickToggleBtn.textContent = "🔴 暫停／關閉線上報名";
+      quickToggleBtn.classList.add("btn-pause-now");
+      quickToggleBtn.dataset.target = "pause";
+    } else if (currentLiveMode === "not_open") {
+      liveModeBadge.textContent = "⏳ 前台狀態：尚未開放報名（等待排程時間）";
+      quickToggleBtn.textContent = "🟢 立即提前開放報名";
+      quickToggleBtn.classList.add("btn-open-now");
+      quickToggleBtn.dataset.target = "open_now";
+    } else {
+      liveModeBadge.textContent = currentConfig.manualClosed
+        ? "🔴 前台狀態：已手動暫停報名"
+        : "📌 前台狀態：已過報名截止時間";
+      quickToggleBtn.textContent = "🟢 立即開放線上報名";
+      quickToggleBtn.classList.add("btn-open-now");
+      quickToggleBtn.dataset.target = "open_now";
+    }
+  }
+
+  quickToggleBtn.addEventListener("click", async () => {
+    const target = quickToggleBtn.dataset.target;
+    if (!target) return;
+
+    const confirmMsg =
+      target === "pause"
+        ? "確定要立即「暫停／關閉」前台線上報名嗎？（家長將無法填寫表單）"
+        : "確定要立即「開放」前台線上報名嗎？（若尚未到原訂開始時間，開始時間將調整為現在）";
+    if (!window.confirm(confirmMsg)) return;
+
+    quickToggleBtn.disabled = true;
+    quickToggleBtn.textContent = "切換中...";
+    try {
+      const res = await apiPost({
+        action: "admin_quick_toggle",
+        token: authToken,
+        target
+      });
+      if (!res || !res.ok) {
+        if (res && res.code === "UNAUTHORIZED") {
+          switchToLogin("登入逾時，請重新登入。");
+          return;
+        }
+        showToast((res && res.error) || "切換失敗");
+        renderControlBanner();
+        return;
+      }
+      if (res.config) currentConfig = res.config;
+      if (res.liveMode) currentLiveMode = res.liveMode;
+      renderControlBanner();
+      renderSettingsForm();
+      showToast(target === "pause" ? "已暫停前台線上報名！" : "已立即開放前台線上報名！");
+    } catch (err) {
+      showToast("連線失敗，狀態未變更");
+      renderControlBanner();
+    }
+  });
 
   function renderStats() {
     const cap = Number(currentConfig.maxCapacity) || 50;
@@ -458,7 +541,8 @@
   // ---- Settings Form ----
   function renderSettingsForm() {
     document.getElementById("cfgMaxCapacity").value = currentConfig.maxCapacity || 50;
-    document.getElementById("cfgDeadline").value = currentConfig.deadline || "2027-01-15 23:59";
+    document.getElementById("cfgOpenTime").value = currentConfig.openTime || "2026-12-24 00:00";
+    document.getElementById("cfgDeadline").value = currentConfig.deadline || "2027-01-18 23:59";
     document.getElementById("cfgManualClosed").checked = Boolean(currentConfig.manualClosed);
     document.getElementById("cfgSendEmail").checked = Boolean(currentConfig.sendEmail);
     document.getElementById("cfgNewPassword").value = "";
@@ -468,6 +552,7 @@
     e.preventDefault();
     const saveBtn = document.getElementById("saveSettingsBtn");
     const maxCapacity = Number(document.getElementById("cfgMaxCapacity").value);
+    const openTime = document.getElementById("cfgOpenTime").value.trim();
     const deadline = document.getElementById("cfgDeadline").value.trim();
     const manualClosed = document.getElementById("cfgManualClosed").checked;
     const sendEmail = document.getElementById("cfgSendEmail").checked;
@@ -485,6 +570,7 @@
         action: "admin_update_config",
         token: authToken,
         maxCapacity,
+        openTime,
         deadline,
         manualClosed,
         sendEmail
@@ -501,8 +587,10 @@
         return;
       }
 
-      currentConfig = { maxCapacity, deadline, manualClosed, sendEmail };
+      currentConfig = res.config || { maxCapacity, openTime, deadline, manualClosed, sendEmail };
+      if (res.liveMode) currentLiveMode = res.liveMode;
       document.getElementById("cfgNewPassword").value = "";
+      renderControlBanner();
       renderStats();
       showToast(newPassword ? "系統設定與新密碼已儲存！" : "系統設定已儲存並立即生效！");
     } catch (err) {

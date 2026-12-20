@@ -329,6 +329,69 @@ select {
   padding-bottom: 60px;
 }
 
+/* Control Banner */
+.control-banner {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.control-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.control-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+.control-badge.mode-open { background: var(--open-bg); color: var(--open); }
+.control-badge.mode-waitlist { background: var(--waitlist-bg); color: var(--waitlist); }
+.control-badge.mode-not_open { background: var(--navy-soft); color: var(--navy); }
+.control-badge.mode-closed { background: var(--danger-bg); color: var(--danger); }
+
+.control-schedule {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.btn-open-now {
+  background: var(--open);
+  color: #fff;
+}
+
+.btn-open-now:hover:not(:disabled) {
+  background: #12613f;
+}
+
+.btn-pause-now {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-pause-now:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
 /* KPI Grid */
 .kpi-grid {
   display: grid;

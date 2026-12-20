@@ -11,9 +11,10 @@
   // ========================================================================
   const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxWXF_HSzwY5ug-9zg07OrVOYAp5EW1EOiqPomv7f6kSBapeqFiToX2jTK0SoUS43Zu/exec";
 
-  // Registration status: "open" | "waitlist" | "closed"
+  // Registration status: "loading" | "not_open" | "open" | "waitlist" | "closed"
   // （由後端 Apps Script 判定，全程不揭露實際已報名人數）
-  let currentMode = "open";
+  let currentMode = "loading";
+  let scheduleInfo = { openTime: "2026-12-24 00:00", deadline: "2027-01-18 23:59" };
   let isSubmitting = false;
 
   // ---- Helper: ROC Date formatting ----
@@ -22,6 +23,17 @@
     const m = dateObj.getMonth() + 1;
     const d = dateObj.getDate();
     return `民國 ${rocYear} 年 ${m} 月 ${d} 日`;
+  }
+
+  function formatScheduleToRoc(str) {
+    if (!str) return "";
+    const m = String(str).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\s+(\d{1,2}:\d{2}))?/);
+    if (!m) return str;
+    const rocY = Number(m[1]) - 1911;
+    const mo = Number(m[2]);
+    const day = Number(m[3]);
+    const time = m[4] ? ` ${m[4]}` : "";
+    return `民國 ${rocY} 年 ${mo} 月 ${day} 日${time}`;
   }
 
   // Taiwan National ID validation (format + checksum)
@@ -185,6 +197,9 @@
     regBannerText: document.getElementById("regBannerText"),
     form: document.getElementById("registrationForm"),
     formAlert: document.getElementById("formAlert"),
+    loadingCard: document.getElementById("loadingStateCard"),
+    notOpenCard: document.getElementById("notOpenStateCard"),
+    notOpenTimeDesc: document.getElementById("notOpenTimeDesc"),
     closedCard: document.getElementById("closedStateCard"),
     submitBtn: document.getElementById("submitBtn"),
     submitSpinner: document.getElementById("submitSpinner"),
@@ -220,16 +235,53 @@
   function applyRegistrationMode(mode) {
     currentMode = mode;
 
-    els.heroStatusPill.classList.remove("status-open", "status-waitlist", "status-closed");
-    els.regStatusBanner.classList.remove("banner-open", "banner-waitlist", "banner-closed");
+    els.heroStatusPill.classList.remove("status-open", "status-waitlist", "status-closed", "status-pending");
+    els.regStatusBanner.classList.remove("banner-open", "banner-waitlist", "banner-closed", "banner-pending");
     els.heroCtaBtn.classList.remove("is-waitlist");
     els.navCtaBtn.classList.remove("is-waitlist");
     els.stickyCtaBtn.classList.remove("is-waitlist");
     els.submitBtn.classList.remove("is-waitlist");
 
-    if (mode === "open") {
+    const rocOpen = formatScheduleToRoc(scheduleInfo.openTime);
+    const rocDeadline = formatScheduleToRoc(scheduleInfo.deadline);
+
+    if (mode === "loading") {
+      els.heroStatusPill.classList.add("status-pending");
+      els.heroStatusText.textContent = "正在確認線上報名開放狀態...";
+      els.regStatusBanner.classList.add("banner-pending");
+      els.regBannerIcon.textContent = "⏳";
+      els.regBannerTitle.textContent = "正在連線確認報名開放狀態...";
+      els.regBannerText.textContent = "請稍候片刻。";
+      els.loadingCard.hidden = false;
+      els.notOpenCard.hidden = true;
+      els.form.hidden = true;
+      els.closedCard.hidden = true;
+    } else if (mode === "not_open") {
+      els.heroStatusPill.classList.add("status-pending");
+      els.heroStatusText.textContent = `尚未開放報名｜預計 ${rocOpen} 開放`;
+      els.heroCtaText.textContent = "查看開放時間";
+      els.navCtaBtn.textContent = "尚未開放報名";
+      els.mobileNavCta.textContent = "查看開放時間";
+      els.stickySub.textContent = "115/12/24 開放線上報名";
+      els.stickyCtaBtn.textContent = "查看時間";
+
+      els.regStatusBanner.classList.add("banner-pending");
+      els.regBannerIcon.textContent = "🗓️";
+      els.regBannerTitle.textContent = `線上報名將於 ${rocOpen} 正式開放`;
+      els.regBannerText.textContent = `報名期間至 ${rocDeadline} 止（限額 50 名，六年級優先錄取，額滿轉列候補）。`;
+
+      if (els.notOpenTimeDesc) {
+        els.notOpenTimeDesc.innerHTML =
+          `本營隊將於 <strong>${rocOpen}</strong> 正式開放線上報名，報名期間至 <strong>${rocDeadline}</strong> 止（限額 50 名，額滿轉列候補）。`;
+      }
+
+      els.loadingCard.hidden = true;
+      els.notOpenCard.hidden = false;
+      els.form.hidden = true;
+      els.closedCard.hidden = true;
+    } else if (mode === "open") {
       els.heroStatusPill.classList.add("status-open");
-      els.heroStatusText.textContent = "線上報名開放中｜116/1/15（五）截止";
+      els.heroStatusText.textContent = "線上報名開放中｜116/1/18（一）截止";
       els.heroCtaText.textContent = "立即線上報名";
       els.navCtaBtn.textContent = "立即線上報名";
       els.mobileNavCta.textContent = "立即線上報名";
@@ -242,6 +294,8 @@
       els.regBannerText.textContent =
         "本營隊以學區國小六年級優先錄取，最終正取／候補名單將於 116 年 1 月 19 日（二）公告於南崗國中校網並通知各國小。";
 
+      els.loadingCard.hidden = true;
+      els.notOpenCard.hidden = true;
       els.form.hidden = false;
       els.closedCard.hidden = true;
       if (!isSubmitting) els.submitBtnText.textContent = "確認送出線上報名";
@@ -266,24 +320,28 @@
       els.regBannerText.textContent =
         "您仍可填寫下方表單登記候補。若正取學員取消或審核後有釋出名額，本校將依序通知遞補，並於 116/1/19（二）公告最終錄取名單。";
 
+      els.loadingCard.hidden = true;
+      els.notOpenCard.hidden = true;
       els.form.hidden = false;
       els.closedCard.hidden = true;
       if (!isSubmitting) els.submitBtnText.textContent = "確認送出候補登記";
       els.submitFootnote.textContent = "候補登記不需預繳費用，待通知遞補錄取後於報到日現場繳交即可。";
     } else {
       els.heroStatusPill.classList.add("status-closed");
-      els.heroStatusText.textContent = "本梯次線上報名已截止｜1/19 公告錄取名單";
+      els.heroStatusText.textContent = "目前未開放線上報名｜1/19 公告錄取名單";
       els.heroCtaText.textContent = "查看公告資訊";
-      els.navCtaBtn.textContent = "報名已截止";
-      els.mobileNavCta.textContent = "報名已截止";
-      els.stickySub.textContent = "1/19 公告錄取名單";
+      els.navCtaBtn.textContent = "未開放報名";
+      els.mobileNavCta.textContent = "未開放報名";
+      els.stickySub.textContent = "目前未開放報名";
       els.stickyCtaBtn.textContent = "查看公告";
 
       els.regStatusBanner.classList.add("banner-closed");
       els.regBannerIcon.textContent = "📌";
-      els.regBannerTitle.textContent = "本梯次線上報名已截止";
-      els.regBannerText.textContent = "錄取名單將於 116 年 1 月 19 日（二）公告於南崗國中校網首頁並通知各國小。";
+      els.regBannerTitle.textContent = "目前未開放線上報名";
+      els.regBannerText.textContent = "如有疑問請洽南崗國中教務處 049-2222460 分機 221。";
 
+      els.loadingCard.hidden = true;
+      els.notOpenCard.hidden = true;
       els.form.hidden = true;
       els.closedCard.hidden = false;
     }
@@ -291,16 +349,23 @@
 
   // ---- Fetch live registration status from GAS on page load ----
   async function syncStatusFromServer() {
-    if (!GAS_WEB_APP_URL) return;
+    if (!GAS_WEB_APP_URL) {
+      applyRegistrationMode("open");
+      return;
+    }
     try {
       const res = await fetch(GAS_WEB_APP_URL, { method: "GET" });
       const data = await res.json();
       if (data && data.ok && data.mode) {
+        if (data.openTime) scheduleInfo.openTime = data.openTime;
+        if (data.deadline) scheduleInfo.deadline = data.deadline;
         applyRegistrationMode(data.mode);
+      } else {
+        applyRegistrationMode("closed");
       }
     } catch (err) {
-      // 若網路暫時異常，維持預設介面，送出時由後端再次判定
-      console.warn("狀態同步略過：", err);
+      console.warn("狀態同步異常：", err);
+      applyRegistrationMode("closed");
     }
   }
 
@@ -500,6 +565,8 @@
       if (!result || !result.ok) {
         if (result && result.code === "CLOSED") {
           applyRegistrationMode("closed");
+        } else if (result && result.code === "NOT_OPEN") {
+          applyRegistrationMode("not_open");
         }
         showFormAlert((result && result.error) || "送出失敗，請稍後再試一次。");
         return;
@@ -516,7 +583,7 @@
     }
   });
 
-  // Initialize UI & sync status from Google Apps Script
-  applyRegistrationMode("open");
+  // Initialize UI (loading first so form never flashes before status check) & sync from GAS
+  applyRegistrationMode("loading");
   syncStatusFromServer();
 })();

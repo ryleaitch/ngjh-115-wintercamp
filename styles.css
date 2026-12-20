@@ -353,6 +353,12 @@ select {
   border: 1px solid rgba(180, 83, 9, 0.25);
 }
 
+.status-pill.status-pending {
+  background: var(--navy-soft);
+  color: var(--navy);
+  border: 1px solid rgba(27, 54, 93, 0.2);
+}
+
 .status-pill.status-closed {
   background: var(--closed-bg);
   color: var(--closed);
@@ -976,6 +982,12 @@ select {
   background: var(--waitlist-bg);
   border-color: rgba(180, 83, 9, 0.35);
   color: #78350f;
+}
+
+.reg-banner.banner-pending {
+  background: var(--navy-soft);
+  border-color: rgba(27, 54, 93, 0.22);
+  color: var(--navy);
 }
 
 .reg-banner.banner-closed {

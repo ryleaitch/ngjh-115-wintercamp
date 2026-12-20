@@ -55,9 +55,9 @@
 
       <div class="container hero-grid">
         <div class="hero-content">
-          <div class="status-pill status-open" id="heroStatusPill">
+          <div class="status-pill status-pending" id="heroStatusPill">
             <span class="status-dot"></span>
-            <span id="heroStatusText">線上報名開放中｜116/1/15（五）截止</span>
+            <span id="heroStatusText">報名期間：115/12/24（四）～ 116/1/18（一）</span>
           </div>
 
           <h1 class="hero-title">
@@ -605,7 +605,7 @@
             <h3>錄取方式與公告</h3>
             <ul>
               <li>限額 <strong>50 名</strong>（六年級應屆畢業生優先錄取），額滿轉列候補。</li>
-              <li>報名至 <strong>116/1/15（五）</strong>止（額滿提前截止）。</li>
+              <li>線上報名期間：<strong>115/12/24（四）～ 116/1/18（一）</strong>（額滿提前截止）。</li>
               <li>錄取名單於 <strong>116/1/19（二）</strong>公告於南崗國中校網首頁並通知各國小。</li>
             </ul>
           </div>
@@ -634,8 +634,8 @@
             </div>
           </div>
 
-          <!-- Registration Form -->
-          <form class="reg-form" id="registrationForm" novalidate>
+          <!-- Registration Form (hidden until server confirms open/waitlist) -->
+          <form class="reg-form" id="registrationForm" hidden novalidate>
             <!-- Group 1: Student Info -->
             <fieldset class="form-group-card">
               <legend class="form-group-title">
@@ -867,11 +867,26 @@
             </div>
           </form>
 
+          <!-- Loading State -->
+          <div class="closed-state-card" id="loadingStateCard">
+            <div class="closed-icon">⏳</div>
+            <h3>正在確認線上報名開放狀態...</h3>
+            <p>請稍候片刻，系統正在連線取得最新開放資訊。</p>
+          </div>
+
+          <!-- Not Open Yet State Card -->
+          <div class="closed-state-card not-open-card" id="notOpenStateCard" hidden>
+            <div class="closed-icon">🗓️</div>
+            <h3>線上報名尚未開放</h3>
+            <p id="notOpenTimeDesc">本營隊將於 <strong>民國 115 年 12 月 24 日（四）</strong>正式開放線上報名，報名期間至 <strong>116 年 1 月 18 日（一）</strong>止（限額 50 名，額滿轉列候補）。</p>
+            <p class="closed-contact">歡迎先瀏覽上方課程介紹與活動日程！洽詢電話：<a href="tel:0492222460">049-2222460 分機 221</a></p>
+          </div>
+
           <!-- Closed State Message (hidden by default) -->
           <div class="closed-state-card" id="closedStateCard" hidden>
             <div class="closed-icon">📌</div>
-            <h3>本梯次線上報名已截止</h3>
-            <p>感謝各位家長與同學的熱烈支持！錄取名單將於 <strong>116 年 1 月 19 日（週二）</strong>公告於南崗國中校網首頁並通知各國小。</p>
+            <h3>目前未開放線上報名</h3>
+            <p>感謝各位家長與同學的支持！若已屆報名截止日，錄取名單將於 <strong>116 年 1 月 19 日（週二）</strong>公告於南崗國中校網首頁並通知各國小。</p>
             <p class="closed-contact">如有相關疑問，請洽南崗國中教務處：<a href="tel:0492222460">049-2222460 分機 221</a></p>
           </div>
         </div>
