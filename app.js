@@ -14,8 +14,14 @@
   // Registration status: "loading" | "not_open" | "open" | "waitlist" | "closed"
   // （由後端 Apps Script 判定，全程不揭露實際已報名人數）
   let currentMode = "loading";
-  let scheduleInfo = { openTime: "2026-12-24 00:00", deadline: "2027-01-15 23:59" };
+  let scheduleInfo = { maxCapacity: 50, openTime: "2026-12-24 00:00", deadline: "2027-01-15 23:59" };
   let isSubmitting = false;
+
+  function updateCapacityText(cap) {
+    document.querySelectorAll(".js-max-cap").forEach((el) => {
+      el.textContent = String(cap);
+    });
+  }
 
   // ---- Helper: ROC Date formatting ----
   function formatRocDate(dateObj) {
@@ -242,6 +248,8 @@
     els.stickyCtaBtn.classList.remove("is-waitlist");
     els.submitBtn.classList.remove("is-waitlist");
 
+    const cap = Number(scheduleInfo.maxCapacity) || 50;
+    updateCapacityText(cap);
     const rocOpen = formatScheduleToRoc(scheduleInfo.openTime);
     const rocDeadline = formatScheduleToRoc(scheduleInfo.deadline);
 
@@ -272,7 +280,7 @@
 
       if (els.notOpenTimeDesc) {
         els.notOpenTimeDesc.innerHTML =
-          `本營隊將於 <strong>${rocOpen}</strong> 正式開放線上報名，報名期間至 <strong>${rocDeadline}</strong> 止（限額 50 名，六年級優先錄取，額滿轉列候補）。`;
+          `本營隊將於 <strong>${rocOpen}</strong> 正式開放線上報名，報名期間至 <strong>${rocDeadline}</strong> 止（限額 ${cap} 名，六年級優先錄取，額滿轉列候補）。`;
       }
 
       els.loadingCard.hidden = true;
@@ -285,12 +293,12 @@
       els.heroCtaText.textContent = "立即線上報名";
       els.navCtaBtn.textContent = "立即線上報名";
       els.mobileNavCta.textContent = "立即線上報名";
-      els.stickySub.textContent = "限額 50 名・費用 $200";
+      els.stickySub.textContent = `限額 ${cap} 名・費用 $200`;
       els.stickyCtaBtn.textContent = "立即報名";
 
       els.regStatusBanner.classList.add("banner-open");
       els.regBannerIcon.textContent = "✅";
-      els.regBannerTitle.textContent = "目前開放線上報名（限額 50 名，額滿轉列候補）";
+      els.regBannerTitle.textContent = `目前開放線上報名（限額 ${cap} 名，額滿轉列候補）`;
       els.regBannerText.textContent =
         "本營隊以學區國小六年級優先錄取，最終正取／候補名單將於 116 年 1 月 19 日（二）公告於南崗國中校網並通知各國小。";
 
@@ -316,7 +324,7 @@
 
       els.regStatusBanner.classList.add("banner-waitlist");
       els.regBannerIcon.textContent = "🟠";
-      els.regBannerTitle.textContent = "正取名額（50 名）已額滿，目前開放「候補登記」";
+      els.regBannerTitle.textContent = `正取名額（${cap} 名）已額滿，目前開放「候補登記」`;
       els.regBannerText.textContent =
         "您仍可填寫下方表單登記候補。若正取學員取消或審核後有釋出名額，本校將依序通知遞補，並於 116/1/19（二）公告最終錄取名單。";
 
@@ -357,6 +365,7 @@
       const res = await fetch(GAS_WEB_APP_URL, { method: "GET" });
       const data = await res.json();
       if (data && data.ok && data.mode) {
+        if (Number(data.maxCapacity) > 0) scheduleInfo.maxCapacity = Number(data.maxCapacity);
         if (data.openTime) scheduleInfo.openTime = data.openTime;
         if (data.deadline) scheduleInfo.deadline = data.deadline;
         applyRegistrationMode(data.mode);
