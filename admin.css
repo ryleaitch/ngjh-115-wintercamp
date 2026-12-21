@@ -435,6 +435,19 @@ select {
   background: #b91c1c;
 }
 
+.btn-waitlist {
+  background: var(--waitlist-bg);
+  color: var(--waitlist);
+  border-color: rgba(180, 83, 9, 0.35);
+}
+
+.btn-waitlist:hover:not(:disabled),
+.btn-waitlist.is-active {
+  background: var(--waitlist);
+  color: #fff;
+  border-color: var(--waitlist);
+}
+
 /* KPI Grid */
 .kpi-grid {
   display: grid;
@@ -741,6 +754,122 @@ select {
   color: #fff;
 }
 
+.match-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.match-ok {
+  background: var(--open-bg);
+  color: var(--open);
+}
+
+.match-missing {
+  background: var(--waitlist-bg);
+  color: var(--waitlist);
+}
+
+.promote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1.5px solid var(--waitlist);
+  background: #fffbeb;
+  color: var(--waitlist);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.promote-btn:hover:not(:disabled) {
+  background: var(--waitlist);
+  color: #fff;
+}
+
+/* Manual Add Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(18, 38, 67, 0.55);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 620px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  box-shadow: var(--shadow-md);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.modal-head h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.15rem;
+}
+
+.modal-close {
+  border: none;
+  background: transparent;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.modal-desc {
+  margin: 0 0 18px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+
+.manual-grid .field {
+  margin-bottom: 0;
+}
+
+.manual-grid select,
+.manual-grid input[type="date"],
+.manual-grid input[type="tel"] {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  font-size: 0.92rem;
+  background: #fff;
+}
+
+.modal-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 /* Settings Card */
 .settings-card {
   max-width: 760px;
@@ -839,7 +968,8 @@ select {
 
 @media (max-width: 640px) {
   .kpi-grid,
-  .settings-grid {
+  .settings-grid,
+  .manual-grid {
     grid-template-columns: 1fr;
   }
 }

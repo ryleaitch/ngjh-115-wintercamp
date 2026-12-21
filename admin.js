@@ -35,6 +35,8 @@
   const searchInput = document.getElementById("searchInput");
   const filterStatus = document.getElementById("filterStatus");
   const filterGrade = document.getElementById("filterGrade");
+  const filterCancelReason = document.getElementById("filterCancelReason");
+  const filterEarlyBtn = document.getElementById("filterEarlyBtn");
   const sortOrder = document.getElementById("sortOrder");
   const filterCareOnly = document.getElementById("filterCareOnly");
   const showFullIdCheck = document.getElementById("showFullIdCheck");
@@ -169,6 +171,7 @@
 
       renderControlBanner();
       renderStats();
+      populateCancelReasonOptions();
       renderSettingsForm();
       renderTable();
     } catch (err) {
@@ -347,16 +350,67 @@
     document.getElementById("statCare").textContent = care;
   }
 
+  // ---- Cancel Reason Options & Re-registration Matcher ----
+  function populateCancelReasonOptions() {
+    const prev = filterCancelReason.value;
+    const reasons = new Set();
+    allRecords.forEach((r) => {
+      if (r.status === "已取消" && String(r.note || "").trim()) {
+        reasons.add(String(r.note).trim());
+      }
+    });
+
+    const opts = [
+      '<option value="all">取消原因：全部</option>',
+      '<option value="__early__">僅看：提前誤報</option>',
+      '<option value="__any_cancelled__">僅看：所有已取消（含重報比對）</option>'
+    ];
+    reasons.forEach((reason) => {
+      if (reason !== "提前誤報") {
+        opts.push(`<option value="${escapeHtml(reason)}">取消備註：${escapeHtml(reason)}</option>`);
+      }
+    });
+    filterCancelReason.innerHTML = opts.join("");
+    if (Array.from(filterCancelReason.options).some((o) => o.value === prev)) {
+      filterCancelReason.value = prev;
+    }
+    filterEarlyBtn.classList.toggle("is-active", filterCancelReason.value === "__early__");
+  }
+
+  function hasActiveReregistration(rec) {
+    const targetId = String(rec.nationalId || "").trim().toUpperCase();
+    const targetName = String(rec.studentName || "").trim();
+    const targetPhone = String(rec.guardianPhone || "").replace(/[\s-]/g, "");
+    return allRecords.some((other) => {
+      if (other.rowNumber === rec.rowNumber) return false;
+      if (other.status === "已取消") return false;
+      const otherId = String(other.nationalId || "").trim().toUpperCase();
+      if (targetId && otherId && targetId === otherId) return true;
+      const otherName = String(other.studentName || "").trim();
+      const otherPhone = String(other.guardianPhone || "").replace(/[\s-]/g, "");
+      return Boolean(targetName && targetName === otherName && targetPhone && targetPhone === otherPhone);
+    });
+  }
+
   function getFilteredRecords() {
     const q = searchInput.value.trim().toLowerCase();
     const st = filterStatus.value;
     const gr = filterGrade.value;
+    const cancelReason = filterCancelReason.value;
     const careOnly = filterCareOnly.checked;
     const sort = sortOrder.value;
 
     let list = allRecords.filter((r) => {
       if (st !== "all" && r.status !== st) return false;
       if (gr !== "all" && r.grade !== gr) return false;
+      if (cancelReason !== "all") {
+        if (r.status !== "已取消") return false;
+        const noteText = String(r.note || "").trim();
+        if (cancelReason === "__early__" && !noteText.includes("提前誤報")) return false;
+        if (cancelReason !== "__early__" && cancelReason !== "__any_cancelled__" && noteText !== cancelReason) {
+          return false;
+        }
+      }
       if (careOnly && !hasSpecialCare(r)) return false;
       if (q) {
         const hay = [r.refCode, r.studentName, r.schoolName, r.guardianName, r.guardianPhone, r.note]
@@ -404,6 +458,16 @@
         if (r.diet && r.diet !== "無") careHtml.push(`<span class="care-badge">飲食：${escapeHtml(r.diet)}</span>`);
         if (r.health && r.health !== "無") careHtml.push(`<span class="care-badge">健康：${escapeHtml(r.health)}</span>`);
         const careDisplay = careHtml.length ? careHtml.join("<br>") : '<span class="cell-sub">無特殊註記</span>';
+        let cancelMatchHtml = "";
+        if (r.status === "已取消") {
+          if (hasActiveReregistration(r)) {
+            cancelMatchHtml = '<span class="match-badge match-ok">✓ 已重新報名</span>';
+          } else {
+            cancelMatchHtml =
+              '<span class="match-badge match-missing">⚠️ 尚未重報</span>' +
+              '<br><button type="button" class="promote-btn" data-action="promote-waitlist">➕ 轉列候補</button>';
+          }
+        }
 
         return `
           <tr class="${r.status === "已取消" ? "row-cancelled" : ""}" data-row="${r.rowNumber}" data-ref="${escapeHtml(r.refCode)}">
@@ -418,6 +482,7 @@
                 <option value="候補登記" ${r.status === "候補登記" ? "selected" : ""}>候補登記</option>
                 <option value="已取消" ${r.status === "已取消" ? "selected" : ""}>已取消</option>
               </select>
+              ${cancelMatchHtml}
             </td>
             <td>
               <span class="cell-main">${escapeHtml(r.studentName)}</span>
@@ -439,7 +504,7 @@
             </td>
             <td>
               <div class="note-box">
-                <input type="text" class="note-input" value="${escapeHtml(r.note)}" placeholder="如：已繳費、A隊" />
+                <input type="text" class="note-input" data-original="${escapeHtml(r.note)}" value="${escapeHtml(r.note)}" placeholder="如：提前誤報、已繳費" />
                 <button type="button" class="note-save-btn" data-action="save-note">存</button>
               </div>
             </td>
@@ -481,6 +546,7 @@
       const target = allRecords.find((r) => r.rowNumber === rowNumber);
       if (target) target.status = newStatus;
       renderStats();
+      populateCancelReasonOptions();
       renderTable();
       showToast(`已更新 ${refCode} 為「${newStatus}」`);
     } catch (err) {
@@ -490,14 +556,11 @@
     }
   });
 
-  recordsTbody.addEventListener("click", async (e) => {
-    const btn = e.target.closest('button[data-action="save-note"]');
-    if (!btn) return;
-
-    const tr = btn.closest("tr");
+  async function saveRowNote(tr) {
     const rowNumber = Number(tr.dataset.row);
     const refCode = tr.dataset.ref;
     const noteInput = tr.querySelector(".note-input");
+    const btn = tr.querySelector('button[data-action="save-note"]');
     const note = noteInput.value.trim();
 
     btn.disabled = true;
@@ -511,24 +574,191 @@
         note
       });
       if (!res || !res.ok) {
+        if (res && res.code === "UNAUTHORIZED") {
+          switchToLogin("登入逾時，請重新登入。");
+          return;
+        }
         showToast((res && res.error) || "備註儲存失敗");
         return;
       }
+      noteInput.dataset.original = note;
       const target = allRecords.find((r) => r.rowNumber === rowNumber);
       if (target) target.note = note;
-      showToast(`已儲存 ${refCode} 備註`);
+      populateCancelReasonOptions();
+      showToast(`已同步 ${refCode} 備註至試算表`);
     } catch (err) {
       showToast("連線失敗，備註未儲存");
     } finally {
       btn.disabled = false;
       btn.textContent = "存";
     }
+  }
+
+  recordsTbody.addEventListener("click", async (e) => {
+    const saveBtn = e.target.closest('button[data-action="save-note"]');
+    if (saveBtn) {
+      await saveRowNote(saveBtn.closest("tr"));
+      return;
+    }
+
+    const promoteBtn = e.target.closest('button[data-action="promote-waitlist"]');
+    if (promoteBtn) {
+      const tr = promoteBtn.closest("tr");
+      const rowNumber = Number(tr.dataset.row);
+      const refCode = tr.dataset.ref;
+      const target = allRecords.find((r) => r.rowNumber === rowNumber);
+      const studentLabel = target ? target.studentName : refCode;
+
+      if (!window.confirm(`確定要將「${studentLabel}」由已取消轉列為「候補登記」嗎？`)) return;
+
+      const updatedNote = target && target.note
+        ? (target.note.includes("手動轉候補") ? target.note : `${target.note}（手動轉候補）`)
+        : "手動轉列候補";
+
+      promoteBtn.disabled = true;
+      promoteBtn.textContent = "處理中...";
+      try {
+        const res = await apiPost({
+          action: "admin_update_row",
+          token: authToken,
+          rowNumber,
+          refCode,
+          status: "候補登記",
+          note: updatedNote
+        });
+        if (!res || !res.ok) {
+          showToast((res && res.error) || "轉列候補失敗");
+          promoteBtn.disabled = false;
+          promoteBtn.textContent = "➕ 轉列候補";
+          return;
+        }
+        if (target) {
+          target.status = "候補登記";
+          target.note = updatedNote;
+        }
+        renderStats();
+        populateCancelReasonOptions();
+        renderTable();
+        showToast(`已將「${studentLabel}」轉列為候補登記！`);
+      } catch (err) {
+        showToast("連線失敗，無法轉列候補");
+        promoteBtn.disabled = false;
+        promoteBtn.textContent = "➕ 轉列候補";
+      }
+    }
   });
 
+  // 按 Enter 或輸入框失焦（有修改時）自動儲存備註
+  recordsTbody.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.classList.contains("note-input")) {
+      e.preventDefault();
+      saveRowNote(e.target.closest("tr"));
+    }
+  });
+
+  recordsTbody.addEventListener(
+    "blur",
+    (e) => {
+      if (!e.target.classList.contains("note-input")) return;
+      const current = e.target.value.trim();
+      const original = (e.target.dataset.original || "").trim();
+      if (current !== original) {
+        saveRowNote(e.target.closest("tr"));
+      }
+    },
+    true
+  );
+
   // ---- Filter Listeners ----
-  [searchInput, filterStatus, filterGrade, sortOrder, filterCareOnly, showFullIdCheck].forEach((el) => {
-    el.addEventListener("input", renderTable);
-    el.addEventListener("change", renderTable);
+  [searchInput, filterStatus, filterGrade, filterCancelReason, sortOrder, filterCareOnly, showFullIdCheck].forEach((el) => {
+    el.addEventListener("input", () => {
+      filterEarlyBtn.classList.toggle("is-active", filterCancelReason.value === "__early__");
+      renderTable();
+    });
+    el.addEventListener("change", () => {
+      filterEarlyBtn.classList.toggle("is-active", filterCancelReason.value === "__early__");
+      renderTable();
+    });
+  });
+
+  filterEarlyBtn.addEventListener("click", () => {
+    const isNowEarly = filterCancelReason.value !== "__early__";
+    filterCancelReason.value = isNowEarly ? "__early__" : "all";
+    if (isNowEarly) filterStatus.value = "all";
+    filterEarlyBtn.classList.toggle("is-active", isNowEarly);
+    renderTable();
+  });
+
+  // ---- Manual Add Waitlist Modal ----
+  const manualAddModal = document.getElementById("manualAddModal");
+  const manualAddForm = document.getElementById("manualAddForm");
+  const openManualAddBtn = document.getElementById("openManualAddBtn");
+  const closeManualAddBtn = document.getElementById("closeManualAddBtn");
+  const cancelManualAddBtn = document.getElementById("cancelManualAddBtn");
+  const submitManualAddBtn = document.getElementById("submitManualAddBtn");
+
+  function closeManualModal() {
+    manualAddModal.hidden = true;
+  }
+
+  openManualAddBtn.addEventListener("click", () => {
+    manualAddForm.reset();
+    document.getElementById("mStatus").value = "候補登記";
+    document.getElementById("mNote").value = "後台手動補列候補";
+    manualAddModal.hidden = false;
+  });
+
+  closeManualAddBtn.addEventListener("click", closeManualModal);
+  cancelManualAddBtn.addEventListener("click", closeManualModal);
+  manualAddModal.addEventListener("click", (e) => {
+    if (e.target === manualAddModal) closeManualModal();
+  });
+
+  manualAddForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const studentName = document.getElementById("mStudentName").value.trim();
+    const guardianPhone = document.getElementById("mGuardianPhone").value.trim();
+    if (!studentName || !guardianPhone) {
+      showToast("請至少填寫學生姓名與聯絡手機");
+      return;
+    }
+
+    submitManualAddBtn.disabled = true;
+    submitManualAddBtn.textContent = "寫入中...";
+    try {
+      const res = await apiPost({
+        action: "admin_add_record",
+        token: authToken,
+        status: document.getElementById("mStatus").value,
+        studentName,
+        gender: document.getElementById("mGender").value,
+        schoolName: document.getElementById("mSchoolName").value.trim(),
+        grade: document.getElementById("mGrade").value,
+        className: document.getElementById("mClassName").value.trim(),
+        nationalId: document.getElementById("mNationalId").value.trim().toUpperCase(),
+        birthDate: document.getElementById("mBirthDate").value,
+        guardianName: document.getElementById("mGuardianName").value.trim(),
+        guardianPhone,
+        note: document.getElementById("mNote").value.trim()
+      });
+      if (!res || !res.ok) {
+        if (res && res.code === "UNAUTHORIZED") {
+          closeManualModal();
+          switchToLogin("登入逾時，請重新登入。");
+          return;
+        }
+        showToast((res && res.error) || "新增失敗");
+        return;
+      }
+      closeManualModal();
+      await loadDashboardData();
+      showToast(`已新增 ${studentName} 為「${res.statusLabel}」（${res.refCode}）！`);
+    } catch (err) {
+      showToast("連線失敗，未能新增資料");
+    } finally {
+      submitManualAddBtn.disabled = false;
+      submitManualAddBtn.textContent = "確認新增至試算表";
+    }
   });
 
   document.getElementById("refreshBtn").addEventListener("click", async () => {

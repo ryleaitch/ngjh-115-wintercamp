@@ -147,6 +147,12 @@
               <option value="五年級">僅看：五年級</option>
             </select>
 
+            <select id="filterCancelReason" aria-label="依取消原因篩選">
+              <option value="all">取消原因：全部</option>
+              <option value="__early__">僅看：提前誤報</option>
+              <option value="__any_cancelled__">僅看：所有已取消（含重報比對）</option>
+            </select>
+
             <select id="sortOrder" aria-label="排序方式">
               <option value="time_asc">依填表順序（先到先排）</option>
               <option value="time_desc">依填表順序（最新在前）</option>
@@ -167,8 +173,10 @@
             </div>
 
             <div class="toolbar-exports">
-              <button type="button" class="btn btn-outline btn-sm" id="exportFilteredBtn">⬇️ 匯出目前名單 (CSV)</button>
-              <button type="button" class="btn btn-primary btn-sm" id="exportRegularBtn">⬇️ 匯出正取保險名冊 (CSV)</button>
+              <button type="button" class="btn btn-waitlist btn-sm" id="filterEarlyBtn">🔍 比對「提前誤報」名單</button>
+              <button type="button" class="btn btn-open-now btn-sm" id="openManualAddBtn">➕ 手動新增候補</button>
+              <button type="button" class="btn btn-outline btn-sm" id="exportFilteredBtn">⬇️ 匯出目前名單</button>
+              <button type="button" class="btn btn-primary btn-sm" id="exportRegularBtn">⬇️ 匯出正取保險名冊</button>
             </div>
           </div>
         </div>
@@ -262,6 +270,80 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Manual Add Waitlist Modal -->
+  <div class="modal-backdrop" id="manualAddModal" hidden role="dialog" aria-modal="true" aria-labelledby="manualAddTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="manualAddTitle">➕ 手動新增候補／報名名單</h3>
+        <button type="button" class="modal-close" id="closeManualAddBtn" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">可於任何時間直接新增候補（或正取）學生至 Google 試算表，不受前台開放時間限制。</p>
+
+      <form id="manualAddForm" class="manual-form">
+        <div class="manual-grid">
+          <div class="field">
+            <label for="mStatus">登錄狀態</label>
+            <select id="mStatus">
+              <option value="候補登記" selected>候補登記</option>
+              <option value="正取登記">正取登記</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mStudentName">學生姓名 *</label>
+            <input type="text" id="mStudentName" required placeholder="請輸入學生姓名" />
+          </div>
+          <div class="field">
+            <label for="mGender">性別</label>
+            <select id="mGender">
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mSchoolName">就讀國小</label>
+            <input type="text" id="mSchoolName" placeholder="例如：南投、平和" />
+          </div>
+          <div class="field">
+            <label for="mGrade">年級</label>
+            <select id="mGrade">
+              <option value="六年級">六年級</option>
+              <option value="五年級">五年級</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mClassName">班級</label>
+            <input type="text" id="mClassName" placeholder="例如：1、甲" />
+          </div>
+          <div class="field">
+            <label for="mNationalId">身分證字號（保險用）</label>
+            <input type="text" id="mNationalId" maxlength="10" placeholder="例如：M123456789" style="text-transform: uppercase;" />
+          </div>
+          <div class="field">
+            <label for="mBirthDate">出生年月日</label>
+            <input type="date" id="mBirthDate" />
+          </div>
+          <div class="field">
+            <label for="mGuardianName">緊急聯絡人姓名</label>
+            <input type="text" id="mGuardianName" placeholder="家長姓名" />
+          </div>
+          <div class="field">
+            <label for="mGuardianPhone">聯絡手機 *</label>
+            <input type="tel" id="mGuardianPhone" required placeholder="0912345678" />
+          </div>
+          <div class="field field-full">
+            <label for="mNote">承辦備註（如來源／原因）</label>
+            <input type="text" id="mNote" value="後台手動補列候補" placeholder="例如：提前誤報未重報，手動補列候補" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="cancelManualAddBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="submitManualAddBtn">確認新增至試算表</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Toast Notification -->
