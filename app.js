@@ -300,7 +300,7 @@
       els.regBannerIcon.textContent = "✅";
       els.regBannerTitle.textContent = `目前開放線上報名（限額 ${cap} 名，額滿轉列候補）`;
       els.regBannerText.textContent =
-        "本營隊以國小六年級優先錄取，最終正取／候補名單將於 116 年 1 月 19 日（二）公告於南崗國中校網並通知各國小。";
+        "本營隊以國小六年級應屆畢業生優先錄取，最終正取／候補名單將於 116 年 1 月 19 日（二）公告於南崗國中校網並通知各國小。";
 
       els.loadingCard.hidden = true;
       els.notOpenCard.hidden = true;
