@@ -147,10 +147,13 @@
               <option value="五年級">僅看：五年級</option>
             </select>
 
-            <select id="filterCancelReason" aria-label="依取消原因篩選">
-              <option value="all">取消原因：全部</option>
-              <option value="__early__">僅看：提前誤報</option>
-              <option value="__any_cancelled__">僅看：所有已取消（含重報比對）</option>
+            <select id="filterCancelReason" aria-label="依取消原因與重報狀態篩選">
+              <option value="all">取消／重報篩選：全部</option>
+              <option value="__reregistered__">僅看：已取消（✓ 已重新報名）</option>
+              <option value="__not_reregistered__">僅看：已取消（⚠️ 尚未重報）</option>
+              <option value="__early__">僅看：提前誤報（全部）</option>
+              <option value="__early_missing__">僅看：提前誤報（⚠️ 尚未重報）</option>
+              <option value="__any_cancelled__">僅看：所有已取消</option>
             </select>
 
             <select id="sortOrder" aria-label="排序方式">

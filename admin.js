@@ -361,9 +361,12 @@
     });
 
     const opts = [
-      '<option value="all">取消原因：全部</option>',
-      '<option value="__early__">僅看：提前誤報</option>',
-      '<option value="__any_cancelled__">僅看：所有已取消（含重報比對）</option>'
+      '<option value="all">取消／重報篩選：全部</option>',
+      '<option value="__reregistered__">僅看：已取消（✓ 已重新報名）</option>',
+      '<option value="__not_reregistered__">僅看：已取消（⚠️ 尚未重報）</option>',
+      '<option value="__early__">僅看：提前誤報（全部）</option>',
+      '<option value="__early_missing__">僅看：提前誤報（⚠️ 尚未重報）</option>',
+      '<option value="__any_cancelled__">僅看：所有已取消</option>'
     ];
     reasons.forEach((reason) => {
       if (reason !== "提前誤報") {
@@ -406,8 +409,14 @@
       if (cancelReason !== "all") {
         if (r.status !== "已取消") return false;
         const noteText = String(r.note || "").trim();
+        if (cancelReason === "__reregistered__" && !hasActiveReregistration(r)) return false;
+        if (cancelReason === "__not_reregistered__" && hasActiveReregistration(r)) return false;
         if (cancelReason === "__early__" && !noteText.includes("提前誤報")) return false;
-        if (cancelReason !== "__early__" && cancelReason !== "__any_cancelled__" && noteText !== cancelReason) {
+        if (cancelReason === "__early_missing__" && (!noteText.includes("提前誤報") || hasActiveReregistration(r))) {
+          return false;
+        }
+        const specialKeys = ["__reregistered__", "__not_reregistered__", "__early__", "__early_missing__", "__any_cancelled__"];
+        if (!specialKeys.includes(cancelReason) && noteText !== cancelReason) {
           return false;
         }
       }
